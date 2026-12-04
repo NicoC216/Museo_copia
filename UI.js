@@ -227,9 +227,12 @@ window.inicializarUI = function() {
     document.getElementById('btnCartaTexto').addEventListener('click', cruzarUmbral);
 
     // Volver: pide confirmación; si cancela, el modal sigue abierto
+    // Lógica para el botón de volver al museo anterior
     document.getElementById('btnVolverMuseo').addEventListener('click', () => {
-        const confirmado = window.confirm('¿Estás seguro de que quieres volver? Si te vas, podrías perder el hilo de la historia.');
-        if (confirmado) modalCarta.style.display = 'none';
+        const confirmar = window.confirm("¿Estás seguro de que quieres ir al museo anterior? Si te vas, podrías perder el hilo de la historia.");
+        if (confirmar) {
+            window.open('https://natzuo1728.itch.io/saqueador-de-museos', '_blank');
+        }
     });
 
     // Modal para los Pergaminos (estilos responsivos en index.html)
