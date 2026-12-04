@@ -227,11 +227,18 @@ window.inicializarUI = function() {
     document.getElementById('btnCartaTexto').addEventListener('click', cruzarUmbral);
 
     // Volver: pide confirmación; si cancela, el modal sigue abierto
-    // Lógica para el botón de volver al museo anterior
+        // Lógica para el botón de volver al museo anterior
     document.getElementById('btnVolverMuseo').addEventListener('click', () => {
         const confirmar = window.confirm("¿Estás seguro de que quieres ir al museo anterior? Si te vas, podrías perder el hilo de la historia.");
         if (confirmar) {
-            window.open('https://natzuo1728.itch.io/saqueador-de-museos', '_blank');
+            // Creamos un enlace temporal para forzar al navegador a abrir la nueva pestaña sin bloqueos
+            const enlace = document.createElement('a');
+            enlace.href = 'https://natzuo1728.itch.io/saqueador-de-museos';
+            enlace.target = '_blank';
+            enlace.rel = 'noopener noreferrer';
+            document.body.appendChild(enlace);
+            enlace.click();
+            document.body.removeChild(enlace);
         }
     });
 
