@@ -335,6 +335,25 @@ window.mostrarPantallaRecomendacion = function(alContinuar) {
     };
 };
 
+// --- PANTALLA DE LA CARTA INICIAL ---
+// Va después de la recomendación y antes del lobby. La lógica de la animación vive en AnimacionCartaInicial.js.
+let animacionCartaInicial = null;
+
+window.cartaInicialVisible = function() {
+    return !!animacionCartaInicial && animacionCartaInicial.visible();
+};
+
+// alTerminar se ejecuta cuando la carta ya quedó guardada en el sobre.
+// opciones.alGuardar se ejecuta en el instante del clic (útil para acciones que exigen un gesto del usuario).
+window.mostrarPantallaCartaInicial = function(alTerminar, opciones) {
+    if (!window.AnimacionCartaInicial || !document.getElementById('cartaInicial')) {
+        if (alTerminar) alTerminar(); // si faltara el módulo o el HTML, se entra directo al museo
+        return;
+    }
+    if (!animacionCartaInicial) animacionCartaInicial = new window.AnimacionCartaInicial();
+    animacionCartaInicial.mostrar(alTerminar, opciones);
+};
+
 // --- AVISO TEMPORAL ---
 window.mostrarAviso = function(texto) {
     const aviso = document.createElement('div');

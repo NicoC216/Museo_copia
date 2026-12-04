@@ -658,14 +658,28 @@ function sincronizarControlesTactiles() {
 
 if (elBtnPausaMovil) elBtnPausaMovil.addEventListener('click', abrirPausa);
 
+// Flujo de entrada: Menú inicial -> Recomendación (Museo del Robo) -> Carta inicial -> Lobby.
 // "Entrar al Museo" ya no inicia el juego: primero muestra la pantalla de recomendación.
 document.getElementById('btnEntrar').addEventListener('click', () => {
     document.getElementById('intro').style.display = 'none';
-    window.mostrarPantallaRecomendacion(iniciarRecorrido);
+    window.mostrarPantallaRecomendacion(mostrarCartaInicial);
 });
 
-// Arranque real del juego (HUD, sonido, puntero, mensaje del lobby). Se ejecuta con el
-// clic en "Entendido, continuar al museo".
+// Paso 3 del flujo: la carta del último explorador. Siempre se muestra (no se guarda nada en
+// sessionStorage), así que al refrescar la página el flujo es el mismo.
+function mostrarCartaInicial() {
+    window.mostrarPantallaCartaInicial(iniciarRecorrido, { alGuardar: prepararInicioPorGesto });
+}
+
+// Se ejecuta en el instante del clic sobre la carta (un gesto del usuario válido). La animación dura
+// ~2 s y el navegador podría negar estas acciones si esperáramos a que termine.
+function prepararInicioPorGesto() {
+    if (MOVIL && gestorSonido) gestorSonido.desbloquearAudios(); // audio en móvil
+    bloquearPuntero(); // PointerLock en PC (no hace nada en táctil)
+}
+
+// Arranque real del juego (HUD, sonido, puntero, mensaje del lobby). Se ejecuta cuando la carta
+// ya quedó guardada en el sobre.
 function iniciarRecorrido() {
     document.getElementById('intro').style.display = 'none';
     document.getElementById('salir').style.display = 'block';
@@ -685,11 +699,11 @@ function iniciarRecorrido() {
     if (MOVIL) entrarModoMovil();
 }
 
-// ¿El jugador está dentro del museo? (intro y pantalla de recomendación cerradas)
+// ¿El jugador está dentro del museo? (intro, recomendación y carta inicial cerradas)
 function enMuseoActivo() {
     const intro = document.getElementById('intro');
     const introOculto = !!intro && getComputedStyle(intro).display === 'none';
-    return introOculto && !window.recomendacionVisible();
+    return introOculto && !window.recomendacionVisible() && !window.cartaInicialVisible();
 }
 
 document.getElementById('salir').addEventListener('click', salirAlIntro);
