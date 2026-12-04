@@ -41,6 +41,7 @@ window.AnimacionCartaInicial = class AnimacionCartaInicial {
 
         // Rutas probadas en orden si la imagen no carga (por diferencias de mayúsculas/minúsculas o carpetas)
         this.rutasImagen = [
+            'imagenes/Imagen_Incial/imagen_Inicial.png', // la carpeta se llama "Imagen_Incial" (sin la 'i' de Inicial)
             'imagenes/Imagen_Inicial/imagen_Inicial.png',
             'imagenes/Imagen_Inicial/Imagen_Inicial.png',
             'imagenes/Imagen_Inicial/imagen_inicial.png',
