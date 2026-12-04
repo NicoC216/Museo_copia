@@ -40,11 +40,11 @@ if (SIN_GPU) {
 // Sombras desactivadas en móvil y sin GPU
 const SOMBRAS = !SIN_GPU && !MOVIL;
 // Calidad adaptativa: en móvil se parte de una resolución más baja y umbrales de FPS más realistas
-const ESCALA_MAX = SIN_GPU ? 0.75 : Math.min(window.devicePixelRatio || 1, MOVIL ? 1.25 : 1.5);
-const ESCALA_MIN = MOVIL ? 0.5 : 0.4;
+const ESCALA_MAX = SIN_GPU ? 0.75 : Math.min(window.devicePixelRatio || 1, MOVIL ? 2 : 1.5);
+const ESCALA_MIN = MOVIL ? 0.85 : 0.4;
 const FPS_BAJO = MOVIL ? 35 : 40;
 const FPS_ALTO = MOVIL ? 55 : 58;
-let escala = MOVIL ? Math.min(ESCALA_MAX, 1.0) : ESCALA_MAX;
+let escala = MOVIL ? Math.min(ESCALA_MAX, 1.75) : ESCALA_MAX;
 let acumTiempo = 0, acumFrames = 0, intervalosOmitidos = 2;
 
 function aplicarEscala() {
@@ -598,6 +598,7 @@ function salirAlIntro() {
     ocultarAvisoCentro();
     if (window.ocultarPensamiento) window.ocultarPensamiento();
     dentroSala6 = false;
+    jugador.cancelarRetorno();
     if (MOVIL) salirModoMovil();
 
     document.getElementById('pausa').style.display = 'none';
@@ -690,6 +691,7 @@ function iniciarRecorrido() {
     window.actualizarContadorPiezas();
     jugador.pos.set(0, window.OJO_Y, 35);
     jugador.yaw = 0; jugador.pitch = 0;
+    jugador.cancelarRetorno();
     jugador.enJuego = true;
 
     if (gestorSonido) gestorSonido.iniciar();
@@ -858,6 +860,62 @@ window.avisarEspadaBloqueada = function() {
 };
 
 // ==========================================
+// SALIDA CON "PERMISO BREVE Y RETORNO"
+// ==========================================
+// Con la puerta abierta (pergamino 6/6) el jugador puede asomarse al exterior, pero al pasar el margen
+// la puerta se cierra, la cámara lo devuelve suavemente adentro y aparece un mensaje burlón.
+const TEXTOS_SALIDA = [
+    "Qué curioso: sabes de sobra cómo seguir recorriendo la historia de tu país, pero prefieres buscar la salida más cercana. Como si cerrar una puerta alcanzara para dar por terminado todo lo que viene después."
+];
+// Con los 7 secretos se usa el mismo texto
+const TEXTOS_SALIDA_COMPLETO = TEXTOS_SALIDA;
+let intentosSalida = 0;
+let ultimoTextoSalida = -1;
+
+function elegirTextoSalida(completo) {
+    const lista = completo ? TEXTOS_SALIDA_COMPLETO : TEXTOS_SALIDA;
+    let i;
+    if (intentosSalida <= lista.length) {
+        i = intentosSalida - 1;                       // primero en orden, de menos a más sarcasmo
+    } else {
+        i = Math.floor(Math.random() * lista.length);
+        if (i === ultimoTextoSalida) i = (i + 1) % lista.length;
+    }
+    ultimoTextoSalida = i;
+    return lista[i];
+}
+
+function verificarSalidaExterior() {
+    const S = window.SALIDA_EXTERIOR;
+    const pp = window.puertaPrincipal;
+    if (!S || !pp || !jugador.enJuego || jugador.retorno) return;
+
+    const p = jugador.pos;
+    if (p.z <= S.umbralZ + 0.4) return;                                   // todavía no cruza el umbral
+    if (Math.hypot(p.x - S.centro.x, p.z - S.centro.z) < S.radio) return; // sigue dentro del margen permitido
+
+    const completo = !!(window.puedeContinuarHistoria && window.puedeContinuarHistoria());
+
+    intentosSalida++;
+    pp.enfriar(10); // la puerta no se reabre sola hasta pasados unos segundos
+
+    let puertaCerrada = false;
+    jugador.retornarSuave(
+        [{ x: S.paso.x, z: S.paso.z }, { x: S.destinoInterior.x, z: S.destinoInterior.z }],
+        0, // yaw 0 = mirando hacia el interior del museo
+        3.0,
+        {
+            alProgreso: () => {
+                // La puerta se cierra cuando el jugador ya está adentro
+                if (!puertaCerrada && jugador.pos.z < 38.8) { puertaCerrada = true; pp.cerrar(); }
+            },
+            alTerminar: () => { pp.cerrar(); }
+        }
+    );
+    mostrarAvisoCentro(elegirTextoSalida(completo), 9000);
+}
+
+// ==========================================
 // BUCLE DE ANIMACIÓN
 // ==========================================
 const reloj = new THREE.Clock();
@@ -892,6 +950,8 @@ function animar() {
 
     jugador.actualizar(dt);
     verificarEntradaSala6();
+    if (window.puertaPrincipal) window.puertaPrincipal.actualizar(dt, jugador.pos);
+    verificarSalidaExterior();
 
     if (gestorSonido) {
         gestorSonido.actualizar(jugador.pos.x, jugador.pos.z, dt);

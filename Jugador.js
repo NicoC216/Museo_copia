@@ -29,6 +29,9 @@ window.Jugador = class Jugador {
         this.lookInicioT = 0;
         this.lookMovio = false;
 
+        // ---- Retorno suave (salida al exterior): mientras existe, el jugador no controla nada ----
+        this.retorno = null;
+
         this.configurarControles();
         if (this.esMovil) this.configurarControlesTactiles();
     }
@@ -122,13 +125,13 @@ window.Jugador = class Jugador {
 
         document.addEventListener('mousedown', (e) => {
             if (this.esMovil) return;
-            if (this.enJuego && e.button === 0 && document.pointerLockElement === document.body) {
+            if (this.enJuego && !this.retorno && e.button === 0 && document.pointerLockElement === document.body) {
                 this.interactuarCentro();
             }
         });
 
         document.addEventListener('mousemove', (e) => {
-            if (!this.enJuego || document.pointerLockElement !== document.body) return;
+            if (!this.enJuego || this.retorno || document.pointerLockElement !== document.body) return;
             this.yaw -= e.movementX * 0.002;
             this.pitch -= e.movementY * 0.002;
             this.pitch = Math.max(-Math.PI/2 + 0.1, Math.min(Math.PI/2 - 0.1, this.pitch));
@@ -235,7 +238,7 @@ window.Jugador = class Jugador {
             if (this.lookId === null) return;
             e.preventDefault();
             const t = buscarToque(e.changedTouches, this.lookId);
-            if (!t || !this.enJuego) return;
+            if (!t || !this.enJuego || this.retorno) return;
 
             if (!this.lookMovio &&
                 Math.hypot(t.clientX - this.lookInicioX, t.clientY - this.lookInicioY) > 10) {
@@ -259,11 +262,60 @@ window.Jugador = class Jugador {
             e.preventDefault(); // evita el "clic fantasma" sobre los modales que se abren
             const fueToque = !this.lookMovio && (performance.now() - this.lookInicioT) < 400;
             this.lookId = null;
-            if (fueToque && this.enJuego) this.interactuarToque(t.clientX, t.clientY);
+            if (fueToque && this.enJuego && !this.retorno) this.interactuarToque(t.clientX, t.clientY);
         }, opt);
 
         canvas.addEventListener('touchcancel', () => { this.lookId = null; }, opt);
     }
+
+    // =====================================================
+    // RETORNO SUAVE (lleva al jugador de vuelta por una ruta, girando la cámara)
+    // =====================================================
+    // ruta: [{x, z}, ...] puntos por los que pasa hasta el destino. yawFinal: hacia dónde queda mirando.
+    // opciones: { alProgreso(t, e), alTerminar() }
+    retornarSuave(ruta, yawFinal, duracion, opciones) {
+        const puntos = [{ x: this.pos.x, z: this.pos.z }].concat(ruta);
+        const tramos = [];
+        let total = 0;
+        for (let i = 1; i < puntos.length; i++) {
+            const l = Math.hypot(puntos[i].x - puntos[i - 1].x, puntos[i].z - puntos[i - 1].z);
+            tramos.push(l);
+            total += l;
+        }
+        // Giro por el camino más corto
+        const dYaw = Math.atan2(Math.sin(yawFinal - this.yaw), Math.cos(yawFinal - this.yaw));
+        this.retorno = {
+            puntos, tramos, total: total || 1, t: 0, dur: duracion || 2.5,
+            yaw0: this.yaw, dYaw, pitch0: this.pitch, opc: opciones || {}
+        };
+        if (this.esMovil && this._soltarJoystick) this._soltarJoystick();
+    }
+
+    _avanzarRetorno(dt) {
+        const r = this.retorno;
+        r.t = Math.min(1, r.t + dt / r.dur);
+        const e = r.t < 0.5 ? 2 * r.t * r.t : 1 - Math.pow(-2 * r.t + 2, 2) / 2; // easeInOutQuad
+
+        let d = e * r.total;
+        let i = 0;
+        while (i < r.tramos.length - 1 && d > r.tramos[i]) { d -= r.tramos[i]; i++; }
+        const a = r.puntos[i];
+        const b = r.puntos[i + 1];
+        const f = r.tramos[i] > 0 ? Math.min(1, d / r.tramos[i]) : 1;
+        this.pos.x = a.x + (b.x - a.x) * f;
+        this.pos.z = a.z + (b.z - a.z) * f;
+        this.yaw = r.yaw0 + r.dYaw * e;
+        this.pitch = r.pitch0 * (1 - e);
+
+        if (r.opc.alProgreso) r.opc.alProgreso(r.t, e);
+        if (r.t >= 1) {
+            const fin = r.opc.alTerminar;
+            this.retorno = null;
+            if (fin) fin();
+        }
+    }
+
+    cancelarRetorno() { this.retorno = null; }
 
     // =====================================================
     // COLISIONES Y ACTUALIZACIÓN
@@ -296,7 +348,9 @@ window.Jugador = class Jugador {
             this.lookId = null;
         }
 
-        if (this.enJuego) {
+        if (this.retorno) this._avanzarRetorno(dt);
+
+        if (this.enJuego && !this.retorno) {
             let moverX = 0;
             let moverZ = 0;
             let analogico = false;

@@ -55,3 +55,12 @@ window.matParedBano = new THREE.MeshStandardMaterial({
     map: crearTexturaAzulejo('#f0f4f8', '#c8d8e8', 2), 
     roughness: 0.2, metalness: 0.1 
 });
+
+// ===== Materiales de la fachada exterior (crema / sepia / dorado) =====
+window.matCrema          = new THREE.MeshStandardMaterial({ color: 0xd2c3a0, roughness: 0.95 });
+window.matCremaClara     = new THREE.MeshStandardMaterial({ color: 0xe1d5b6, roughness: 0.9 });
+window.matSepia          = new THREE.MeshStandardMaterial({ color: 0x5b4630, roughness: 0.85 });
+window.matSepiaOscuro    = new THREE.MeshStandardMaterial({ color: 0x2b2118, roughness: 0.7 });
+window.matPiedraExterior = new THREE.MeshStandardMaterial({ color: 0x8c8068, roughness: 0.92 });
+window.matSueloExterior  = new THREE.MeshStandardMaterial({ color: 0x161410, roughness: 1 });
+window.matPuerta         = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.55, metalness: 0.15 });

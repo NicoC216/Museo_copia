@@ -595,6 +595,175 @@ window.crearMuseo = function(scene) {
     crearPanelPared('imagenes/Sala6/panel_1.png', 0, 3.3, -39.69, 0, 3.13, 4.7);
 
     // ============================================================
+    //   FACHADA EXTERIOR + PUERTA PRINCIPAL ANIMADA
+    // ============================================================
+    // El muro sur mide 0.4 y está centrado en z = 40: su cara exterior queda en z = 40.2.
+    const Z_FACHADA = 40.2;
+    const Z_PUERTA = 40.0;            // plano en el que cierran las hojas
+    const MITAD_PUERTA = 2;           // la abertura mide 4 (igual que crearParedPuerta)
+    const X_FACHADA = 40.25;          // mitad del ancho total (incluye el grosor de los muros laterales)
+    const GROSOR_REV = 0.25;          // grosor del revestimiento crema
+    const Z_REV = Z_FACHADA + GROSOR_REV / 2;
+    const Z_FRENTE_PORTICO = 42.85;
+    const anchoLadoFachada = X_FACHADA - MITAD_PUERTA;
+    const xLadoFachada = (X_FACHADA + MITAD_PUERTA) / 2;
+
+    // --- Suelo exterior: plaza de piedra + camino sepia + terreno oscuro (así no se ve el vacío) ---
+    crearBox(70, 0.2, 30, 0, -0.1, 55, window.matPiedraExterior, false);
+    crearBox(4.4, 0.02, 30, 0, 0.01, 55, window.matSepia, false);
+    crearBox(500, 1, 500, 0, -0.75, 40, window.matSueloExterior, false);
+
+    // --- Revestimiento crema (a los lados de la puerta y sobre ella) y zócalo sepia ---
+    crearBox(anchoLadoFachada, window.PARED_H, GROSOR_REV, -xLadoFachada, window.PARED_H / 2, Z_REV, window.matCrema, false);
+    crearBox(anchoLadoFachada, window.PARED_H, GROSOR_REV,  xLadoFachada, window.PARED_H / 2, Z_REV, window.matCrema, false);
+    crearBox(MITAD_PUERTA * 2, window.PARED_H - 4.95, GROSOR_REV, 0, (4.95 + window.PARED_H) / 2, Z_REV, window.matCrema, false);
+    crearBox(anchoLadoFachada, 0.9, 0.5, -xLadoFachada, 0.45, Z_FACHADA + 0.25, window.matSepia, false);
+    crearBox(anchoLadoFachada, 0.9, 0.5,  xLadoFachada, 0.45, Z_FACHADA + 0.25, window.matSepia, false);
+
+    // --- Cornisa a todo lo ancho, con filete dorado ---
+    crearBox(X_FACHADA * 2 + 0.8, 0.15, 0.8, 0, 5.875, Z_FACHADA + 0.4, window.matSepiaOscuro, false);
+    crearBox(X_FACHADA * 2 + 0.8, 0.5, 1.0, 0, 6.2, Z_FACHADA + 0.5, window.matCremaClara, false);
+    crearBox(X_FACHADA * 2 + 0.8, 0.05, 0.03, 0, 6.2, Z_FACHADA + 1.015, window.matOro, false);
+
+    // --- Marco oscuro de la puerta y dintel, con filetes dorados ---
+    [-1, 1].forEach(lado => {
+        crearBox(0.45, 4.5, 0.4, lado * (MITAD_PUERTA + 0.225), 2.25, Z_FACHADA + 0.2, window.matSepiaOscuro, false);
+        crearBox(0.04, 4.5, 0.03, lado * (MITAD_PUERTA + 0.225), 2.25, Z_FACHADA + 0.415, window.matOro, false);
+    });
+    crearBox(MITAD_PUERTA * 2 + 0.9, 0.46, 0.4, 0, 4.72, Z_FACHADA + 0.2, window.matSepiaOscuro, false);
+    crearBox(MITAD_PUERTA * 2 + 0.9, 0.05, 0.03, 0, 4.72, Z_FACHADA + 0.415, window.matOro, false);
+
+    // --- Pórtico: arquitrabe crema con letrero y cuatro pilares ---
+    const zPortico = (Z_FACHADA + Z_FRENTE_PORTICO) / 2;
+    const dPortico = Z_FRENTE_PORTICO - Z_FACHADA;
+    crearBox(15.4, 0.7, dPortico, 0, 5.55, zPortico, window.matCrema, false);
+    crearBox(15.0, 0.04, dPortico - 0.2, 0, 5.18, zPortico, window.matSepiaOscuro, false);
+    crearBox(15.4, 0.05, 0.03, 0, 5.24, Z_FRENTE_PORTICO + 0.015, window.matOro, false);
+    crearBox(15.4, 0.05, 0.03, 0, 5.86, Z_FRENTE_PORTICO + 0.015, window.matOro, false);
+
+    (function crearLetreroPortico() {
+        const cv = document.createElement('canvas');
+        cv.width = 1024; cv.height = 96;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#241a12'; ctx.fillRect(0, 0, 1024, 96);
+        ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 4; ctx.strokeRect(6, 6, 1012, 84);
+        ctx.fillStyle = '#f4d76a'; ctx.font = 'bold 50px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '6px';
+        ctx.fillText('TESORO FUERA DE CASA', 512, 50);
+        const letrero = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 0.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }));
+        letrero.position.set(0, 5.55, Z_FRENTE_PORTICO + 0.02);
+        scene.add(letrero);
+    })();
+
+    function crearPilarFachada(x) {
+        const zc = 42.35;
+        crearBox(0.95, 0.3, 0.95, x, 0.15, zc, window.matSepia);                    // base (con colisión)
+        crearBox(0.7, 4.6, 0.7, x, 2.6, zc, window.matCrema, false);                // fuste
+        crearBox(0.76, 0.08, 0.76, x, 4.6, zc, window.matOro, false);               // anillo dorado
+        crearBox(0.95, 0.3, 0.95, x, 5.05, zc, window.matSepia, false);             // capitel
+    }
+    [-6.8, -3.4, 3.4, 6.8].forEach(crearPilarFachada);
+
+    // --- Faroles colgantes bajo el pórtico (solo emisivos, sin luces reales) ---
+    [-1.2, 1.2].forEach(x => {
+        crearBox(0.03, 0.55, 0.03, x, 4.925, 41.3, window.matOro, false);
+        crearBox(0.26, 0.06, 0.26, x, 4.74, 41.3, window.matOro, false);
+        const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), window.matBombilla);
+        bulbo.position.set(x, 4.55, 41.3);
+        scene.add(bulbo);
+    });
+
+    // --- Hojas de la puerta (bisagras en los jambas; abren hacia afuera) ---
+    const ANGULO_HOJA_ABIERTA = 1.62;   // ~93°
+    const ALTO_HOJA = 4.3;
+    const ANCHO_HOJA = 1.93;
+    const DURACION_PUERTA = 1.5;        // segundos que tarda en abrir o cerrar
+    const hojasPuerta = [];
+
+    function crearHojaPuerta(lado) {      // lado = +1 (hoja izquierda) | -1 (hoja derecha)
+        const g = new THREE.Group();
+        g.position.set(-lado * (MITAD_PUERTA - 0.05), 0.03, Z_PUERTA);
+        const cx = lado * (ANCHO_HOJA / 2 + 0.01);
+        const parte = (w, h, d, x, y, mat) => {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            m.position.set(x, y, 0);
+            g.add(m);
+        };
+        parte(ANCHO_HOJA, ALTO_HOJA, 0.1, cx, ALTO_HOJA / 2, window.matPuerta);
+        parte(ANCHO_HOJA - 0.2, 0.06, 0.12, cx, ALTO_HOJA / 2, window.matOro);                        // travesaño dorado
+        parte(0.06, ALTO_HOJA - 0.4, 0.12, lado * 0.14, ALTO_HOJA / 2, window.matOro);               // montante (bisagra)
+        parte(0.06, ALTO_HOJA - 0.4, 0.12, lado * (ANCHO_HOJA - 0.14), ALTO_HOJA / 2, window.matOro); // montante (lado libre)
+        parte(0.05, 0.8, 0.3, lado * (ANCHO_HOJA - 0.32), 2.0, window.matOro);                       // manija pasante
+        scene.add(g);
+        return g;
+    }
+    hojasPuerta.push(crearHojaPuerta(1), crearHojaPuerta(-1));
+
+    // Colisión de la puerta: solo existe mientras las hojas están (casi) cerradas
+    const colPuerta = { minX: -MITAD_PUERTA, maxX: MITAD_PUERTA, minZ: Z_PUERTA - 0.1, maxZ: Z_PUERTA + 0.1, minY: 0, maxY: 4.5 };
+    let colPuertaActiva = false;
+    function sincronizarColisionPuerta(progreso) {
+        const debeBloquear = progreso < 0.3;
+        if (debeBloquear && !colPuertaActiva) {
+            colisiones.push(colPuerta);
+            colPuertaActiva = true;
+        } else if (!debeBloquear && colPuertaActiva) {
+            const i = colisiones.indexOf(colPuerta);
+            if (i >= 0) colisiones.splice(i, 1);
+            colPuertaActiva = false;
+        }
+    }
+    sincronizarColisionPuerta(0);
+
+    function aplicarProgresoPuerta(p) {
+        const e = p * p * (3 - 2 * p);   // suavizado
+        hojasPuerta[0].rotation.y = -e * ANGULO_HOJA_ABIERTA;
+        hojasPuerta[1].rotation.y =  e * ANGULO_HOJA_ABIERTA;
+        sincronizarColisionPuerta(p);
+    }
+
+    // Estado y control de la puerta principal (lo usan main.js y la barrera 'salida')
+    window.puertaPrincipal = {
+        desbloqueada: false,   // true cuando se abre la barrera 'salida' (pergamino 6/6)
+        abierta: false,        // objetivo de la puerta: true = abriendo/abierta
+        progreso: 0,           // 0 = cerrada, 1 = abierta del todo
+        enfriamiento: 0,       // segundos durante los que no se reabre sola
+
+        desbloquear() { this.desbloqueada = true; },
+        abrir()  { if (this.desbloqueada) this.abierta = true; },
+        cerrar() { this.abierta = false; },
+        enfriar(segundos) { this.enfriamiento = Math.max(this.enfriamiento, segundos || 0); },
+
+        // Se llama en cada frame con la posición del jugador: abre al acercarse, cierra al alejarse
+        actualizar(dt, pos) {
+            if (this.enfriamiento > 0) this.enfriamiento = Math.max(0, this.enfriamiento - dt);
+            if (this.desbloqueada && pos) {
+                const cerca = pos.z > 31 && Math.abs(pos.x) < 8;
+                const lejos = pos.z < 28 || Math.abs(pos.x) > 11;
+                if (!this.abierta && cerca && this.enfriamiento === 0) this.abierta = true;
+                else if (this.abierta && lejos) this.abierta = false;
+            }
+            const objetivo = this.abierta ? 1 : 0;
+            if (this.progreso !== objetivo) {
+                const paso = dt / DURACION_PUERTA;
+                this.progreso = this.progreso < objetivo
+                    ? Math.min(objetivo, this.progreso + paso)
+                    : Math.max(objetivo, this.progreso - paso);
+                aplicarProgresoPuerta(this.progreso);
+            }
+        }
+    };
+
+    // Datos de la "salida con permiso breve y retorno" (los usa verificarSalidaExterior en main.js)
+    window.SALIDA_EXTERIOR = {
+        umbralZ: Z_FACHADA,                  // cara exterior del muro
+        centro: { x: 0, z: Z_PUERTA },       // centro de la puerta
+        radio: 5,                            // distancia máxima permitida afuera
+        paso: { x: 0, z: 42.6 },             // punto de paso frente a la puerta (para no atravesar el muro al volver)
+        destinoInterior: { x: 0, z: 36.6 }   // dónde queda el jugador al regresar
+    };
+
+    // ============================================================
     //   BARRERAS TRANSPARENTES (PUERTAS BLOQUEADAS)
     // ============================================================
     window.barreras = {};
@@ -640,6 +809,8 @@ window.crearMuseo = function(scene) {
         scene.remove(b.cartel);
         const idx = colisiones.indexOf(b.col);
         if (idx >= 0) colisiones.splice(idx, 1);
+        // La salida principal también desbloquea la puerta animada de la fachada
+        if (id === 'salida' && window.puertaPrincipal) window.puertaPrincipal.desbloquear();
         return true;
     };
 
