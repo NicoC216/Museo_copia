@@ -39,6 +39,16 @@ window.AnimacionCartaInicial = class AnimacionCartaInicial {
         this.sobre = document.getElementById('cartaInicialSobre');
         this.instruccion = document.getElementById('cartaInicialInstruccion');
 
+        // Rutas probadas en orden si la imagen no carga (por diferencias de mayúsculas/minúsculas o carpetas)
+        this.rutasImagen = [
+            'imagenes/Imagen_Inicial/imagen_Inicial.png',
+            'imagenes/Imagen_Inicial/Imagen_Inicial.png',
+            'imagenes/Imagen_Inicial/imagen_inicial.png',
+            'imagenes/Imagen_inicial.png',
+            'imagenes/imagen_Inicial.png'
+        ];
+        this._rutaIdx = 0;
+
         this.estado = 'oculta'; // oculta | entrando | esperando | guardando | saliendo
         this.alTerminar = null;
         this.alGuardar = null;
@@ -46,7 +56,7 @@ window.AnimacionCartaInicial = class AnimacionCartaInicial {
         this._timers = [];
 
         if (this.carta) this.carta.addEventListener('click', () => this.guardar());
-        if (this.imagen) this.imagen.addEventListener('error', () => this._usarRespaldo());
+        if (this.imagen) this.imagen.addEventListener('error', () => this._alFallarImagen());
     }
 
     visible() {
@@ -77,7 +87,7 @@ window.AnimacionCartaInicial = class AnimacionCartaInicial {
             const verbo = window.ES_MOVIL ? 'Toca' : 'Haz clic en';
             this.instruccion.textContent = `${verbo} la carta para leerla y guardarla.`;
         }
-        if (this.imagen && this.imagen.complete && this.imagen.naturalWidth === 0) this._usarRespaldo();
+        if (this.imagen && this.imagen.complete && this.imagen.naturalWidth === 0) this._alFallarImagen();
 
         this.pantalla.style.display = 'flex';
         this.pantalla.scrollTop = 0;
@@ -194,6 +204,19 @@ window.AnimacionCartaInicial = class AnimacionCartaInicial {
     _limpiarTemporizadores() {
         this._timers.forEach(clearTimeout);
         this._timers = [];
+    }
+
+    // La imagen no cargó: se prueba la siguiente ruta; si ya no quedan, se usa el pergamino de respaldo
+    _alFallarImagen() {
+        if (!this.imagen) return;
+        console.warn('[Carta inicial] No se pudo cargar la imagen: ' + this.imagen.getAttribute('src'));
+        this._rutaIdx++;
+        if (this._rutaIdx < this.rutasImagen.length) {
+            this.imagen.src = this.rutasImagen[this._rutaIdx];
+        } else {
+            console.error('[Carta inicial] Ninguna ruta de imagen funcionó: ' + this.rutasImagen.join(', '));
+            this._usarRespaldo();
+        }
     }
 
     // Si la imagen no carga (ruta incorrecta), se muestra un pergamino dibujado para no bloquear el flujo

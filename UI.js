@@ -346,8 +346,16 @@ window.cartaInicialVisible = function() {
 // alTerminar se ejecuta cuando la carta ya quedó guardada en el sobre.
 // opciones.alGuardar se ejecuta en el instante del clic (útil para acciones que exigen un gesto del usuario).
 window.mostrarPantallaCartaInicial = function(alTerminar, opciones) {
-    if (!window.AnimacionCartaInicial || !document.getElementById('cartaInicial')) {
-        if (alTerminar) alTerminar(); // si faltara el módulo o el HTML, se entra directo al museo
+    const faltaModulo = !window.AnimacionCartaInicial;
+    const faltaHTML = !document.getElementById('cartaInicial');
+    if (faltaModulo || faltaHTML) {
+        // Antes esto saltaba la carta sin decir nada. Ahora se avisa en consola y en pantalla.
+        const causa = faltaModulo
+            ? 'no se cargó AnimacionCartaInicial.js (revisa que el archivo esté junto a index.html y su <script> en index.html)'
+            : 'index.html no tiene el bloque <div id="cartaInicial"> (usa el index.html nuevo)';
+        console.error('[Carta inicial] No se puede mostrar la carta: ' + causa);
+        if (window.mostrarAviso) window.mostrarAviso('No se pudo mostrar la carta inicial. Mira la consola (F12).');
+        if (alTerminar) alTerminar(); // no bloquea el museo: se entra directo
         return;
     }
     if (!animacionCartaInicial) animacionCartaInicial = new window.AnimacionCartaInicial();
