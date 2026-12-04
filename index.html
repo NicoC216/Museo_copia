@@ -98,7 +98,7 @@
         }
         #cartaInicial.visible .carta-inicial-carta { opacity: 1; transform: scale(1); }
         .carta-inicial-carta img {
-            display: block; width: auto; height: auto; max-width: min(82vw, 560px); max-height: 50vh;
+            display: block; width: auto; height: auto; max-width: min(92vw, 900px); max-height: 56vh;
             object-fit: contain; border: 2px solid #c9a227; border-radius: 8px;
             transition: transform 0.25s ease, filter 0.25s ease;
         }
@@ -160,7 +160,7 @@
         }
 
         @media (max-width: 700px), (max-height: 500px) {
-            .carta-inicial-carta img { max-height: 40vh; }
+            .carta-inicial-carta img { max-width: 94vw; max-height: 46vh; }
             .carta-inicial-texto { font-size: 1.1rem; margin-top: 1rem; }
             .carta-inicial-instruccion { font-size: 0.95rem; }
         }
@@ -168,9 +168,10 @@
         @media (max-height: 500px) and (orientation: landscape) {
             #cartaInicial { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
             .carta-inicial-contenido { flex-direction: row; gap: 22px; }
-            .carta-inicial-carta img { max-width: 42vw; max-height: 62vh; }
-            .carta-inicial-textos { align-items: flex-start; text-align: left; }
-            .carta-inicial-texto { margin-top: 0; }
+            .carta-inicial-carta img { max-width: 58vw; max-height: 70vh; }
+            .carta-inicial-textos { align-items: flex-start; text-align: left; max-width: 32vw; }
+            .carta-inicial-texto { margin-top: 0; font-size: 1rem; }
+            .carta-inicial-instruccion { font-size: 0.9rem; }
         }
 
         /* ================= HUD ================= */
@@ -367,7 +368,7 @@
     <div id="cartaInicial">
         <div class="carta-inicial-contenido">
             <button id="cartaInicialCarta" class="carta-inicial-carta" type="button" aria-label="Leer y guardar la carta del último explorador">
-                <img id="cartaInicialImg" src="imagenes/Imagen_inicial.png" alt="Carta del último explorador">
+                <img id="cartaInicialImg" src="imagenes/Imagen_Inicial/imagen_Inicial.png" alt="Carta del último explorador">
             </button>
             <div class="carta-inicial-textos">
                 <p class="carta-inicial-texto">Antes de cruzar la puerta, lee la carta que dejó el último explorador.</p>
